@@ -1,0 +1,32 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+coverage
+*.tsbuildinfo
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Local environment / machine-specific files
+.env
+.env.*
+!.env.example
+*.local
+
+# Editor / OS files
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Misc caches
+.eslintcache
