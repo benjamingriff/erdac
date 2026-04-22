@@ -1,0 +1,2 @@
+entry: ./fixtures/schemas/users.sql
+layout: auto
