@@ -1,0 +1,70 @@
+:root {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  color: #101828;
+  background: #f5f7fb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.app-shell {
+  min-height: 100vh;
+  padding: 32px;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #475467;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 32px;
+}
+
+.table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.table-card {
+  padding: 16px;
+  border: 1px solid #d0d5dd;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
+}
+
+.table-card h2 {
+  margin-top: 0;
+}
+
+.table-card ul,
+.relationship-panel ul {
+  padding-left: 18px;
+}
+
+.relationship-panel {
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #eaf2ff;
+}
