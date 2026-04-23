@@ -1,0 +1,7 @@
+entry: ./fixtures/schema
+layout: auto
+views:
+  - name: core
+    include: ["users", "orders", "sessions", "page_views"]
+  - name: marketing
+    include: ["campaigns", "touchpoints", "sessions"]

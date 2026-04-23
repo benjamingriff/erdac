@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       "/graph": "http://localhost:3001",
       "/config": "http://localhost:3001",
+      "/layout": "http://localhost:3001",
       "/ws": {
         target: "ws://localhost:3001",
         ws: true,

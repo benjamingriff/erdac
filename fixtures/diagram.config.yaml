@@ -1,2 +1,5 @@
-entry: ./fixtures/schemas/users.sql
+entry: ./schema
 layout: auto
+views:
+  - name: core
+    include: ["users", "orders"]

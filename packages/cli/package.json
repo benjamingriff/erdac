@@ -5,6 +5,9 @@
   "bin": {
     "erdac": "./dist/index.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "dev": "tsx src/index.ts dev",
     "build": "tsc -p tsconfig.json",

@@ -1,70 +1,45 @@
 :root {
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  color: #101828;
-  background: #f5f7fb;
+  font-family:
+    "IBM Plex Sans",
+    "Avenir Next",
+    "Segoe UI",
+    sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #eff2ff;
+  background:
+    radial-gradient(circle at top, rgba(37, 49, 91, 0.22), transparent 32%),
+    linear-gradient(180deg, #090b11, #0b0e17 45%, #080a10);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
 body {
   margin: 0;
 }
 
-.app-shell {
-  min-height: 100vh;
-  padding: 32px;
+button,
+input,
+select {
+  font: inherit;
 }
 
-.app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.eyebrow {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #475467;
-}
-
-.app-header h1 {
-  margin: 0;
-  font-size: 32px;
-}
-
-.table-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-}
-
-.table-card {
-  padding: 16px;
-  border: 1px solid #d0d5dd;
-  border-radius: 16px;
-  background: white;
-  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
-}
-
-.table-card h2 {
-  margin-top: 0;
-}
-
-.table-card ul,
-.relationship-panel ul {
-  padding-left: 18px;
-}
-
-.relationship-panel {
-  margin-top: 24px;
-  padding: 16px;
-  border-radius: 16px;
-  background: #eaf2ff;
+code {
+  font-family:
+    "IBM Plex Mono",
+    "SFMono-Regular",
+    ui-monospace,
+    monospace;
 }

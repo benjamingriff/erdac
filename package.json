@@ -7,9 +7,10 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "concurrently -n cli,web -c blue,green \"npm run dev -w @erdac/cli\" \"npm run dev -w @erdac/web\"",
-    "build": "npm run build -ws --if-present",
-    "typecheck": "npm run typecheck -ws --if-present"
+    "dev": "npm run build && node packages/cli/dist/index.js dev",
+    "dev:source": "npm run build && concurrently -n cli,web -c blue,green \"node packages/cli/dist/index.js dev\" \"npm run dev -w @erdac/web\"",
+    "build": "npm run build --workspaces --if-present && node packages/cli/scripts/copy-web-assets.mjs",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
     "concurrently": "^9.2.0",
