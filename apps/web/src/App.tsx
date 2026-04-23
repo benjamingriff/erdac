@@ -20,12 +20,22 @@ type Viewport = {
   zoom: number;
 };
 
+type Theme = "dark" | "light";
+
 const NODE_WIDTH = 340;
 const NODE_HEADER_HEIGHT = 72;
 const NODE_ROW_HEIGHT = 38;
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 1.8;
 const DEFAULT_VIEWPORT: Viewport = { x: 120, y: 80, zoom: 1 };
+const THEME_STORAGE_KEY = "erdac-theme";
+
+function getInitialTheme(): Theme {
+  if (typeof window === "undefined") return "dark";
+  const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+  if (stored === "dark" || stored === "light") return stored;
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
 
 function App() {
   const [graph, setGraph] = useState<Graph | null>(null);
@@ -41,11 +51,17 @@ function App() {
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
   const [focusTableId, setFocusTableId] = useState<string | null>(null);
   const [isSavingLayout, setIsSavingLayout] = useState(false);
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [rightOpen, setRightOpen] = useState(false);
   const hasAutoFitted = useRef(false);
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const layoutRef = useRef<LayoutState | null>(null);
   const selectedTableIdRef = useRef<string | null>(null);
   const focusTableIdRef = useRef<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const diagnosticsRef = useRef<HTMLDivElement | null>(null);
+  const drawerBodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     layoutRef.current = layout;
@@ -58,6 +74,48 @@ function App() {
   useEffect(() => {
     focusTableIdRef.current = focusTableId;
   }, [focusTableId]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    if (window.localStorage.getItem(THEME_STORAGE_KEY)) return;
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const handler = (event: MediaQueryListEvent) => {
+      setTheme(event.matches ? "light" : "dark");
+    };
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
+  useEffect(() => {
+    if (selectedTableId) {
+      setRightOpen(true);
+    }
+  }, [selectedTableId]);
+
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
+
+      if (event.key === "Escape") {
+        if (leftOpen) {
+          setLeftOpen(false);
+        } else if (rightOpen) {
+          setRightOpen(false);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [leftOpen, rightOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -185,6 +243,8 @@ function App() {
     (edge) => visibleTableIds.has(edge.fromTable) && visibleTableIds.has(edge.toTable),
   );
   const selectedTable = tables.find((table) => table.id === selectedTableId) ?? null;
+  const diagnostics = graph?.diagnostics ?? [];
+  const hasErrors = diagnostics.some((d) => d.level === "error");
 
   useEffect(() => {
     if (!layout || visibleTables.length === 0 || hasAutoFitted.current) {
@@ -265,6 +325,7 @@ function App() {
     tableId: string,
   ) => {
     event.preventDefault();
+    event.stopPropagation();
 
     if (!layoutRef.current) {
       return;
@@ -335,41 +396,60 @@ function App() {
     URL.revokeObjectURL(url);
   };
 
-  const diagnostics = graph?.diagnostics ?? [];
+  const toggleTheme = () => {
+    setTheme((current) => {
+      const next = current === "dark" ? "light" : "dark";
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      return next;
+    });
+  };
+
+  const fitView = () => {
+    setViewport(
+      fitViewportForTables(visibleTables, layout?.positions ?? {}, canvasRef.current),
+    );
+  };
+
+  const zoomBy = (factor: number) => {
+    setViewport((current) => ({
+      ...current,
+      zoom: clamp(current.zoom * factor, MIN_ZOOM, MAX_ZOOM),
+    }));
+  };
+
+  const openDiagnostics = () => {
+    setLeftOpen(true);
+    requestAnimationFrame(() => {
+      diagnosticsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
 
   return (
     <main className="app-shell">
       <header className="topbar">
-        <div>
-          <p className="eyebrow">ERDAC</p>
-          <h1>Schema Relation Explorer</h1>
-          <p className="subtle">
-            Local SQL files drive the graph. Layout persists separately in
-            <code>.erdac/layout.json</code>.
-          </p>
+        <div className="brand">
+          <span className="brand-mark">ERDAC</span>
+          <span className="brand-title hide-tablet">Schema Relation Explorer</span>
         </div>
 
-        <div className="status-group">
-          <div className={`status-pill status-${connectionState}`}>
-            <span className="status-dot" />
-            {connectionState}
-          </div>
-          <p className="status-text">{statusMessage}</p>
-        </div>
-      </header>
+        <button
+          type="button"
+          className={`icon-btn ${leftOpen ? "is-active" : ""}`}
+          onClick={() => setLeftOpen((value) => !value)}
+          aria-label="Toggle tables panel"
+          title="Tables (toggles left panel)"
+        >
+          <IconLayers />
+          <span className="hide-mobile">Tables</span>
+          {visibleTables.length > 0 && (
+            <span className="badge">{visibleTables.length}</span>
+          )}
+        </button>
 
-      <section className="toolbar">
-        <label className="search-control">
-          <span>Search</span>
-          <input
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="users, orders, mart_*"
-          />
-        </label>
+        <span className="topbar-divider hide-mobile" />
 
-        <label className="select-control">
-          <span>View</span>
+        <span className="topbar-select hide-tablet">
+          <span className="topbar-select-label">View</span>
           <select
             value={activeView}
             onChange={(event) => {
@@ -385,69 +465,57 @@ function App() {
               </option>
             ))}
           </select>
+        </span>
+
+        <label className="topbar-search">
+          <IconSearch />
+          <input
+            ref={searchInputRef}
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search tables… users, mart_*"
+            spellCheck={false}
+          />
+          <span className="kbd hide-mobile">⌘K</span>
         </label>
 
-        <div className="toolbar-actions">
+        <span className="topbar-spacer" />
+
+        <span
+          className={`status-pill status-${connectionState} hide-tablet`}
+          title={statusMessage}
+        >
+          <span className="status-dot" />
+          <span className="status-text">{statusMessage}</span>
+        </span>
+
+        {diagnostics.length > 0 && (
           <button
             type="button"
-            onClick={() =>
-              setViewport(
-                fitViewportForTables(visibleTables, layout?.positions ?? {}, canvasRef.current),
-              )
-            }
+            className="icon-btn"
+            onClick={openDiagnostics}
+            aria-label="Open diagnostics"
+            title="Diagnostics"
           >
-            Fit
+            <IconAlert />
+            <span className={`badge ${hasErrors ? "is-bad" : "is-warn"}`}>
+              {diagnostics.length}
+            </span>
           </button>
-          <button type="button" onClick={() => setViewport(DEFAULT_VIEWPORT)}>
-            Reset View
-          </button>
-          <button type="button" onClick={() => void resetLayout()}>
-            Reset Layout
-          </button>
-          <button type="button" onClick={exportSvg}>
-            Export SVG
-          </button>
-        </div>
-      </section>
+        )}
 
-      <section className="workspace">
-        <aside className="sidebar">
-          <div className="panel">
-            <h2>Tables</h2>
-            <p>{visibleTables.length} visible</p>
-            <ul className="table-list">
-              {visibleTables.map((table) => (
-                <li key={table.id}>
-                  <button
-                    type="button"
-                    className={table.id === selectedTableId ? "is-active" : ""}
-                    onClick={() => setSelectedTableId(table.id)}
-                  >
-                    {tableDisplayName(table)}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+        >
+          {theme === "dark" ? <IconSun /> : <IconMoon />}
+        </button>
+      </header>
 
-          <div className="panel">
-            <h2>Diagnostics</h2>
-            {diagnostics.length === 0 ? (
-              <p className="subtle">No parser or config diagnostics.</p>
-            ) : (
-              <ul className="diagnostic-list">
-                {diagnostics.map((diagnostic, index) => (
-                  <li key={`${diagnostic.message}-${index}`} data-level={diagnostic.level}>
-                    <strong>{diagnostic.level}</strong>
-                    <span>{diagnostic.message}</span>
-                    {diagnostic.file ? <em>{diagnostic.file}</em> : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </aside>
-
+      <div className="stage">
         <div
           ref={canvasRef}
           className="canvas"
@@ -505,10 +573,10 @@ function App() {
                     <button
                       type="button"
                       className="drag-handle"
+                      aria-label="Drag table"
                       onPointerDown={(event) => handleDragStart(event, table.id)}
-                    >
-                      Drag
-                    </button>
+                      onClick={(event) => event.stopPropagation()}
+                    />
                     <header>
                       <p>{table.schema ? `${table.schema}.db.schema` : "local.db.schema"}</p>
                       <h2>{table.name}</h2>
@@ -534,13 +602,120 @@ function App() {
           )}
         </div>
 
-        <aside className="detail-panel">
-          <div className="panel">
-            <h2>Selection</h2>
+        <aside
+          className="drawer drawer-left"
+          data-open={leftOpen}
+          aria-hidden={!leftOpen}
+        >
+          <div className="drawer-head">
+            <h2>Workspace</h2>
+            <button
+              type="button"
+              className="drawer-close"
+              onClick={() => setLeftOpen(false)}
+              aria-label="Close panel"
+            >
+              <IconClose />
+            </button>
+          </div>
+          <div className="drawer-body" ref={drawerBodyRef}>
+            <div className="panel">
+              <div className="panel-head">
+                <h3>Tables</h3>
+                <span className="count">{visibleTables.length} visible</span>
+              </div>
+              {visibleTables.length === 0 ? (
+                <p className="subtle">No tables match the current filters.</p>
+              ) : (
+                <ul className="table-list">
+                  {visibleTables.map((table) => (
+                    <li key={table.id}>
+                      <button
+                        type="button"
+                        className={table.id === selectedTableId ? "is-active" : ""}
+                        onClick={() => setSelectedTableId(table.id)}
+                      >
+                        {tableDisplayName(table)}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="panel" ref={diagnosticsRef}>
+              <div className="panel-head">
+                <h3>Diagnostics</h3>
+                {diagnostics.length > 0 && (
+                  <span className="count">{diagnostics.length}</span>
+                )}
+              </div>
+              {diagnostics.length === 0 ? (
+                <p className="subtle">No parser or config diagnostics.</p>
+              ) : (
+                <ul className="diagnostic-list">
+                  {diagnostics.map((diagnostic, index) => (
+                    <li
+                      key={`${diagnostic.message}-${index}`}
+                      data-level={diagnostic.level}
+                    >
+                      <strong>{diagnostic.level}</strong>
+                      <span>{diagnostic.message}</span>
+                      {diagnostic.file ? <em>{diagnostic.file}</em> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="panel">
+              <div className="panel-head">
+                <h3>Project</h3>
+              </div>
+              <ul className="meta-list">
+                <li>
+                  <span>Layout</span>
+                  <strong>{isSavingLayout ? "Saving…" : "Ready"}</strong>
+                </li>
+                <li>
+                  <span>Tables</span>
+                  <strong>{tables.length}</strong>
+                </li>
+                <li>
+                  <span>Relationships</span>
+                  <strong>{relationships.length}</strong>
+                </li>
+              </ul>
+              <p className="subtle" style={{ marginTop: 8 }}>
+                Layout persists in <code>.erdac/layout.json</code>.
+              </p>
+            </div>
+          </div>
+        </aside>
+
+        <aside
+          className="drawer drawer-right"
+          data-open={rightOpen}
+          aria-hidden={!rightOpen}
+        >
+          <div className="drawer-head">
+            <h2>Inspector</h2>
+            <button
+              type="button"
+              className="drawer-close"
+              onClick={() => setRightOpen(false)}
+              aria-label="Close inspector"
+            >
+              <IconClose />
+            </button>
+          </div>
+          <div className="drawer-body">
             {!selectedTable ? (
-              <p className="subtle">Select a table to inspect columns and relations.</p>
+              <p className="subtle">
+                Select a table on the canvas to inspect its columns and relationships.
+              </p>
             ) : (
-              <>
+              <div className="panel">
                 <div className="detail-header">
                   <div>
                     <p>{selectedTable.schema ?? "default schema"}</p>
@@ -555,7 +730,7 @@ function App() {
                         )
                       }
                     >
-                      {focusTableId === selectedTable.id ? "Clear Focus" : "Focus"}
+                      {focusTableId === selectedTable.id ? "Clear focus" : "Focus"}
                     </button>
                     <button
                       type="button"
@@ -574,6 +749,10 @@ function App() {
                   </div>
                 </div>
 
+                <div className="panel-head">
+                  <h3>Columns</h3>
+                  <span className="count">{selectedTable.columns.length}</span>
+                </div>
                 <ul className="detail-list">
                   {selectedTable.columns.map((column) => (
                     <li key={column.name}>
@@ -584,7 +763,18 @@ function App() {
                 </ul>
 
                 <div className="relation-summary">
-                  <h4>Relationships</h4>
+                  <div className="panel-head">
+                    <h3>Relationships</h3>
+                    <span className="count">
+                      {
+                        relationships.filter(
+                          (edge) =>
+                            edge.fromTable === selectedTable.id ||
+                            edge.toTable === selectedTable.id,
+                        ).length
+                      }
+                    </span>
+                  </div>
                   <ul className="detail-list">
                     {relationships
                       .filter(
@@ -604,33 +794,150 @@ function App() {
                       ))}
                   </ul>
                 </div>
-              </>
+              </div>
             )}
           </div>
-
-          <div className="panel">
-            <h2>Project</h2>
-            <ul className="meta-list">
-              <li>
-                <span>Layout persistence</span>
-                <strong>{isSavingLayout ? "Saving..." : "Ready"}</strong>
-              </li>
-              <li>
-                <span>Tables</span>
-                <strong>{tables.length}</strong>
-              </li>
-              <li>
-                <span>Relationships</span>
-                <strong>{relationships.length}</strong>
-              </li>
-            </ul>
-          </div>
         </aside>
-      </section>
+
+        <div className="floating floating-zoom" aria-label="Zoom controls">
+          <button
+            type="button"
+            onClick={() => zoomBy(1.15)}
+            aria-label="Zoom in"
+            title="Zoom in"
+          >
+            <IconPlus />
+          </button>
+          <button
+            type="button"
+            onClick={() => zoomBy(1 / 1.15)}
+            aria-label="Zoom out"
+            title="Zoom out"
+          >
+            <IconMinus />
+          </button>
+          <div className="divider" />
+          <button
+            type="button"
+            onClick={fitView}
+            aria-label="Fit to view"
+            title="Fit to view"
+          >
+            <IconFit />
+          </button>
+          <div className="zoom-readout">{Math.round(viewport.zoom * 100)}%</div>
+        </div>
+
+        <div className="floating floating-actions" aria-label="Diagram actions">
+          <button type="button" onClick={() => setViewport(DEFAULT_VIEWPORT)}>
+            Reset view
+          </button>
+          <button type="button" onClick={() => void resetLayout()}>
+            Reset layout
+          </button>
+          <div className="divider" />
+          <button type="button" onClick={exportSvg}>
+            <IconDownload />
+            <span>Export SVG</span>
+          </button>
+        </div>
+      </div>
     </main>
   );
 }
 
+/* ============================================================
+   ICONS
+   ============================================================ */
+function IconSearch() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="M10.5 10.5L13.5 13.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function IconLayers() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+      <path d="M8 1.5L14 4.5L8 7.5L2 4.5L8 1.5Z" />
+      <path d="M2 8L8 11L14 8" />
+      <path d="M2 11.5L8 14.5L14 11.5" />
+    </svg>
+  );
+}
+
+function IconAlert() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+      <path d="M8 2L14.5 13.5H1.5L8 2Z" strokeLinejoin="round" />
+      <path d="M8 6.5V9.5" />
+      <circle cx="8" cy="11.5" r="0.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+function IconSun() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+      <circle cx="8" cy="8" r="3" />
+      <path d="M8 1.5V3M8 13V14.5M14.5 8H13M3 8H1.5M12.6 3.4L11.5 4.5M4.5 11.5L3.4 12.6M12.6 12.6L11.5 11.5M4.5 4.5L3.4 3.4" />
+    </svg>
+  );
+}
+
+function IconMoon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+      <path d="M13.5 9.5C12.7 11.6 10.6 13 8.3 13C5.4 13 3 10.6 3 7.7C3 5.4 4.4 3.3 6.5 2.5C6.2 3.3 6 4.1 6 5C6 8 8.5 10.5 11.5 10.5C12.4 10.5 13.2 10.3 14 10C13.9 9.8 13.7 9.6 13.5 9.5Z" />
+    </svg>
+  );
+}
+
+function IconClose() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+      <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" />
+    </svg>
+  );
+}
+
+function IconPlus() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+      <path d="M8 3V13M3 8H13" />
+    </svg>
+  );
+}
+
+function IconMinus() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+      <path d="M3 8H13" />
+    </svg>
+  );
+}
+
+function IconFit() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 5V2H5M11 2H14V5M14 11V14H11M5 14H2V11" />
+    </svg>
+  );
+}
+
+function IconDownload() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 2V10M4.5 7L8 10.5L11.5 7M2.5 13.5H13.5" />
+    </svg>
+  );
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
 function findFocusedTableIds(
   tables: TableNode[],
   relationships: RelationshipEdge[],
@@ -742,11 +1049,31 @@ function buildEdgePath(
   };
 }
 
+function readToken(styles: CSSStyleDeclaration, name: string, fallback: string): string {
+  const value = styles.getPropertyValue(name).trim();
+  return value || fallback;
+}
+
 function buildSvgExport(
   tables: TableNode[],
   relationships: RelationshipEdge[],
   positions: Record<string, Position>,
 ): string {
+  const styles = getComputedStyle(document.documentElement);
+  const tokens = {
+    bg: readToken(styles, "--bg", "#0b0d13"),
+    edge: readToken(styles, "--edge", "#8d95da"),
+    edgeLabel: readToken(styles, "--edge-label", "#dbe2ff"),
+    cardBg: readToken(styles, "--bg-elev-2", "#161922"),
+    cardBorder: readToken(styles, "--border-card", "#262d42"),
+    rowBg: readToken(styles, "--bg-row", "#111833"),
+    rowBorder: readToken(styles, "--border-row", "#2c344e"),
+    columnMarker: readToken(styles, "--column-marker", "#b9c0d6"),
+    ink: readToken(styles, "--ink", "#f4f6ff"),
+    inkDim: readToken(styles, "--ink-dim", "#8f96b4"),
+    gridDot: readToken(styles, "--grid-dot", "rgba(130,138,172,0.18)"),
+  };
+
   const bounds = calculateBounds(tables, positions);
   const width = bounds.width + 200;
   const height = bounds.height + 200;
@@ -766,8 +1093,8 @@ function buildSvgExport(
       const endX = to.x + offsetX;
       const endY = to.y + NODE_HEADER_HEIGHT + offsetY + 24;
       const midX = startX + (endX - startX) / 2;
-      return `<path d="M ${startX} ${startY} C ${midX} ${startY}, ${midX} ${endY}, ${endX} ${endY}" stroke="#8f96d8" stroke-width="2" fill="none" />
-<text x="${midX}" y="${startY + (endY - startY) / 2 - 10}" fill="#dfe6ff" font-size="14" text-anchor="middle">${escapeXml(
+      return `<path d="M ${startX} ${startY} C ${midX} ${startY}, ${midX} ${endY}, ${endX} ${endY}" stroke="${tokens.edge}" stroke-width="2" fill="none" />
+<text x="${midX}" y="${startY + (endY - startY) / 2 - 10}" fill="${tokens.edgeLabel}" font-size="13" font-family="IBM Plex Mono, monospace" text-anchor="middle">${escapeXml(
         edge.label ?? edge.fromColumns?.join(", ") ?? "",
       )}</text>`;
     })
@@ -783,21 +1110,21 @@ function buildSvgExport(
         .map(
           (column, index) =>
             `<g transform="translate(${x}, ${y + NODE_HEADER_HEIGHT + index * NODE_ROW_HEIGHT})">
-  <rect width="${NODE_WIDTH}" height="${NODE_ROW_HEIGHT}" fill="#111833" />
-  <circle cx="18" cy="19" r="5" fill="#b8bfd7" />
-  <text x="34" y="23" fill="#f5f6ff" font-size="16">${escapeXml(column.name)}</text>
-  <text x="${NODE_WIDTH - 18}" y="23" fill="#96a0cb" font-size="12" text-anchor="end">${escapeXml(column.type)}</text>
+  <rect width="${NODE_WIDTH}" height="${NODE_ROW_HEIGHT}" fill="${tokens.cardBg}" stroke="${tokens.rowBorder}" stroke-width="0.5" />
+  <circle cx="22" cy="${NODE_ROW_HEIGHT / 2}" r="3.5" fill="${tokens.columnMarker}" />
+  <text x="36" y="${NODE_ROW_HEIGHT / 2 + 4}" fill="${tokens.ink}" font-size="13" font-family="IBM Plex Mono, monospace">${escapeXml(column.name)}</text>
+  <text x="${NODE_WIDTH - 18}" y="${NODE_ROW_HEIGHT / 2 + 4}" fill="${tokens.inkDim}" font-size="11" font-family="IBM Plex Mono, monospace" text-anchor="end">${escapeXml(column.type)}</text>
 </g>`,
         )
         .join("\n");
 
       return `<g transform="translate(${x}, ${y})">
-  <rect width="${NODE_WIDTH}" height="${cardHeight}" rx="18" fill="#161922" stroke="#262d42" />
-  <rect width="${NODE_WIDTH}" height="8" rx="18" fill="${accentColor(table.id)}" />
-  <text x="18" y="28" fill="#7f88a8" font-size="14">${escapeXml(
-    table.schema ? `${table.schema}.db.schema` : "local.db.schema",
+  <rect width="${NODE_WIDTH}" height="${cardHeight}" rx="12" fill="${tokens.cardBg}" stroke="${tokens.cardBorder}" />
+  <rect width="${NODE_WIDTH}" height="4" fill="${accentColor(table.id)}" />
+  <text x="18" y="32" fill="${tokens.inkDim}" font-size="10" font-family="IBM Plex Mono, monospace" letter-spacing="1">${escapeXml(
+    (table.schema ? `${table.schema}.db.schema` : "local.db.schema").toUpperCase(),
   )}</text>
-  <text x="18" y="58" fill="#ffffff" font-size="28" font-weight="700">${escapeXml(
+  <text x="18" y="58" fill="${tokens.ink}" font-size="20" font-weight="600" letter-spacing="-0.2">${escapeXml(
     table.name,
   )}</text>
   ${rows}
@@ -807,11 +1134,11 @@ function buildSvgExport(
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>
-    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.1" fill="#2b3246" />
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="${tokens.gridDot}" />
     </pattern>
   </defs>
-  <rect width="100%" height="100%" fill="#0b0d13" />
+  <rect width="100%" height="100%" fill="${tokens.bg}" />
   <rect width="100%" height="100%" fill="url(#grid)" />
   ${edges}
   ${tableMarkup}
@@ -826,13 +1153,13 @@ function accentIndex(value: string): number {
 
 function accentColor(value: string): string {
   const colors = [
-    "#4978ff",
-    "#e0a120",
-    "#26c4b4",
-    "#ad58ff",
-    "#f06d7e",
+    "#4d78ff",
+    "#dfa51d",
+    "#22c8b8",
+    "#b257ff",
+    "#f07184",
   ] as const;
-  return colors[accentIndex(value)] ?? "#4978ff";
+  return colors[accentIndex(value)] ?? "#4d78ff";
 }
 
 function escapeXml(value: string): string {

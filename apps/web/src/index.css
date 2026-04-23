@@ -2,18 +2,131 @@
   font-family:
     "IBM Plex Sans",
     "Avenir Next",
+    "Inter",
     "Segoe UI",
     sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #eff2ff;
-  background:
-    radial-gradient(circle at top, rgba(37, 49, 91, 0.22), transparent 32%),
-    linear-gradient(180deg, #090b11, #0b0e17 45%, #080a10);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0b0d13;
+  --bg-app:
+    radial-gradient(circle at top, rgba(37, 49, 91, 0.22), transparent 32%),
+    linear-gradient(180deg, #090b11, #0b0e17 45%, #080a10);
+  --bg-canvas:
+    radial-gradient(circle at top, rgba(35, 48, 90, 0.28), transparent 40%),
+    radial-gradient(circle at bottom right, rgba(36, 197, 182, 0.12), transparent 25%),
+    linear-gradient(180deg, rgba(14, 16, 25, 0.96), rgba(9, 12, 19, 0.98));
+
+  --bg-elev-1: rgba(22, 27, 43, 0.88);
+  --bg-elev-2: rgba(18, 21, 31, 0.98);
+  --bg-row: rgba(14, 18, 31, 0.85);
+  --bg-row-hover: rgba(36, 44, 69, 0.6);
+  --bg-active: rgba(77, 120, 255, 0.18);
+
+  --ink: #f4f6ff;
+  --ink-muted: #b6bcd6;
+  --ink-dim: #8f96b4;
+  --ink-faint: #6b7290;
+
+  --border: rgba(148, 160, 212, 0.22);
+  --border-soft: rgba(125, 136, 176, 0.16);
+  --border-strong: rgba(128, 144, 255, 0.55);
+  --border-card: rgba(43, 50, 74, 0.9);
+  --border-row: rgba(44, 52, 78, 0.7);
+
+  --edge: #8d95da;
+  --edge-label: #dbe2ff;
+  --grid-dot: rgba(130, 138, 172, 0.18);
+
+  --shadow-panel: 0 24px 80px rgba(1, 3, 10, 0.42);
+  --shadow-card: 0 18px 38px rgba(1, 4, 12, 0.46);
+  --shadow-card-selected:
+    0 0 0 1px rgba(128, 144, 255, 0.55),
+    0 22px 48px rgba(5, 11, 30, 0.6);
+  --shadow-floating: 0 12px 28px rgba(1, 3, 10, 0.5);
+
+  --status-ok: #6ee7a8;
+  --status-pending: #f6cc68;
+  --status-bad: #ff8f8f;
+
+  --accent-1: #4d78ff;
+  --accent-2: #dfa51d;
+  --accent-3: #22c8b8;
+  --accent-4: #b257ff;
+  --accent-5: #f07184;
+
+  --column-marker: #b9c0d6;
+  --code-pill: rgba(104, 123, 197, 0.2);
+  --code-pill-ink: #dfe5ff;
+
+  --kbd-bg: rgba(255, 255, 255, 0.04);
+  --kbd-ink: #b6bcd6;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f5f3ee;
+  --bg-app:
+    radial-gradient(circle at top, rgba(77, 120, 255, 0.05), transparent 40%),
+    linear-gradient(180deg, #f7f5ef, #ebe7dc 60%, #ece8dc);
+  --bg-canvas:
+    radial-gradient(circle at top, rgba(77, 120, 255, 0.05), transparent 50%),
+    radial-gradient(circle at bottom right, rgba(34, 200, 184, 0.04), transparent 30%),
+    linear-gradient(180deg, #fbfaf6, #f1eee5);
+
+  --bg-elev-1: rgba(255, 253, 248, 0.96);
+  --bg-elev-2: #ffffff;
+  --bg-row: rgba(248, 245, 238, 0.94);
+  --bg-row-hover: rgba(28, 34, 56, 0.05);
+  --bg-active: rgba(77, 120, 255, 0.12);
+
+  --ink: #141519;
+  --ink-muted: #4a4f60;
+  --ink-dim: #777d8f;
+  --ink-faint: #a0a5b5;
+
+  --border: rgba(28, 34, 56, 0.16);
+  --border-soft: rgba(28, 34, 56, 0.1);
+  --border-strong: rgba(77, 120, 255, 0.55);
+  --border-card: rgba(28, 34, 56, 0.12);
+  --border-row: rgba(28, 34, 56, 0.06);
+
+  --edge: #5b66b8;
+  --edge-label: #2d3358;
+  --grid-dot: rgba(28, 34, 56, 0.16);
+
+  --shadow-panel: 0 16px 44px rgba(18, 22, 40, 0.08);
+  --shadow-card: 0 10px 24px rgba(18, 22, 40, 0.08);
+  --shadow-card-selected:
+    0 0 0 1px rgba(77, 120, 255, 0.55),
+    0 18px 36px rgba(18, 22, 40, 0.14);
+  --shadow-floating: 0 8px 22px rgba(18, 22, 40, 0.1);
+
+  --status-ok: #1c9d6a;
+  --status-pending: #b88114;
+  --status-bad: #c0423d;
+
+  --accent-1: #4d78ff;
+  --accent-2: #dfa51d;
+  --accent-3: #22c8b8;
+  --accent-4: #b257ff;
+  --accent-5: #f07184;
+
+  --column-marker: #6c7488;
+  --code-pill: rgba(77, 120, 255, 0.12);
+  --code-pill-ink: #2d3358;
+
+  --kbd-bg: rgba(28, 34, 56, 0.06);
+  --kbd-ink: #4a4f60;
 }
 
 * {
@@ -26,14 +139,27 @@ body,
   min-height: 100%;
 }
 
+html,
 body {
   margin: 0;
+  background: var(--bg-app);
+  color: var(--ink);
+  transition:
+    background 220ms ease,
+    color 220ms ease;
 }
 
 button,
 input,
 select {
   font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  padding: 0;
 }
 
 code {
@@ -42,4 +168,25 @@ code {
     "SFMono-Regular",
     ui-monospace,
     monospace;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+  background-clip: content-box;
 }
