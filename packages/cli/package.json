@@ -10,14 +10,15 @@
   ],
   "scripts": {
     "dev": "tsx src/index.ts dev",
-    "build": "tsc -p tsconfig.json",
+    "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@erdac/server": "0.0.0"
+    "ws": "^8.18.1"
   },
   "devDependencies": {
     "@types/node": "^22.15.21",
+    "esbuild": "^0.25.11",
     "tsx": "^4.19.3"
   }
 }

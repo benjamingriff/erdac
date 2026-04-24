@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "npm run build && node packages/cli/dist/index.js dev",
     "dev:source": "npm run build && concurrently -n cli,web -c blue,green \"node packages/cli/dist/index.js dev\" \"npm run dev -w @erdac/web\"",
-    "build": "npm run build --workspaces --if-present && node packages/cli/scripts/copy-web-assets.mjs",
+    "build": "npm run build -w @erdac/core && npm run build -w @erdac/server && npm run build -w @erdac/cli && npm run build -w @erdac/web && node packages/cli/scripts/copy-web-assets.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
