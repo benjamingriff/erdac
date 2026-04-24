@@ -16,14 +16,9 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0b0d13;
-  --bg-app:
-    radial-gradient(circle at top, rgba(37, 49, 91, 0.22), transparent 32%),
-    linear-gradient(180deg, #090b11, #0b0e17 45%, #080a10);
-  --bg-canvas:
-    radial-gradient(circle at top, rgba(35, 48, 90, 0.28), transparent 40%),
-    radial-gradient(circle at bottom right, rgba(36, 197, 182, 0.12), transparent 25%),
-    linear-gradient(180deg, rgba(14, 16, 25, 0.96), rgba(9, 12, 19, 0.98));
+  --bg: #080a10;
+  --bg-app: #080a10;
+  --bg-canvas: #080a10;
 
   --bg-elev-1: rgba(22, 27, 43, 0.88);
   --bg-elev-2: rgba(18, 21, 31, 0.98);
